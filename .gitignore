@@ -1,0 +1,4 @@
+.env
+prometheus/targets.yml
+*.msi
+*.log
