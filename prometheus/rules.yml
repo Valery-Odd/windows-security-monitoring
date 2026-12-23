@@ -1,0 +1,59 @@
+groups:
+  - name: windows
+    rules:
+      - record: host:cpu_percent
+        expr: 100 * (1 - avg by (instance) (rate(windows_cpu_time_seconds_total{job="windows",mode="idle"}[5m])))
+
+      - record: host:ram_percent
+        expr: 100 * (1 - windows_memory_available_bytes{job="windows"} / windows_memory_physical_total_bytes{job="windows"})
+
+      - record: host:free_percent
+        expr: 100 * windows_logical_disk_free_bytes{job="windows",volume=~"[A-Za-z]:"} / (windows_logical_disk_size_bytes{job="windows"} > 0)
+
+      - alert: ExporterDown
+        expr: up{job="windows"} == 0
+        for: 3m
+        labels: {severity: warning}
+        annotations:
+          summary: 'Нет ответа от {{ $labels.instance }}'
+
+      - alert: ServiceStopped
+        expr: |
+          (windows_service_state{job="windows",service=~"EventLog|MpsSvc|W32Time",state="running"} == 0)
+          or (windows_service_state{job="windows",service="WinDefend",defender="yes",state="running"} == 0)
+        for: 1m
+        labels: {severity: warning}
+        annotations:
+          summary: '{{ $labels.instance }} · {{ $labels.service }} не работает'
+
+      - alert: MissingServiceMetrics
+        expr: |
+          (up{job="windows"} == 1 unless on(instance) windows_service_state{service="EventLog",state="running"})
+          or (up{job="windows"} == 1 unless on(instance) windows_service_state{service="MpsSvc",state="running"})
+          or (up{job="windows"} == 1 unless on(instance) windows_service_state{service="W32Time",state="running"})
+          or (up{job="windows",defender="yes"} == 1 unless on(instance) windows_service_state{service="WinDefend",state="running"})
+        for: 2m
+        labels: {severity: warning}
+        annotations:
+          summary: '{{ $labels.instance }} · неполные данные о службах'
+
+      - alert: HighCPU
+        expr: host:cpu_percent > 95
+        for: 10m
+        labels: {severity: warning}
+        annotations:
+          summary: '{{ $labels.instance }} · CPU выше 95%'
+
+      - alert: HighRAM
+        expr: host:ram_percent > 90
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: '{{ $labels.instance }} · занято больше 90% памяти'
+
+      - alert: LowDiskSpace
+        expr: host:free_percent < 10
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: '{{ $labels.instance }} · на {{ $labels.volume }} свободно меньше 10%'

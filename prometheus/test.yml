@@ -1,0 +1,53 @@
+rule_files:
+  - /etc/prometheus/rules.yml
+evaluation_interval: 30s
+tests:
+  - name: Exporter outage
+    interval: 30s
+    input_series:
+      - series: 'up{job="windows",instance="pc1"}'
+        values: '0x6 1'
+    alert_rule_test:
+      - eval_time: 2m30s
+        alertname: ExporterDown
+        exp_alerts: []
+      - eval_time: 3m
+        alertname: ExporterDown
+        exp_alerts:
+          - exp_labels: {job: windows, instance: pc1, severity: warning}
+            exp_annotations:
+              summary: 'Нет ответа от pc1'
+      - eval_time: 3m
+        alertname: MissingServiceMetrics
+        exp_alerts: []
+      - eval_time: 3m30s
+        alertname: ExporterDown
+        exp_alerts: []
+
+  - name: Stopped EventLog and optional Defender
+    interval: 30s
+    input_series:
+      - series: 'windows_service_state{job="windows",instance="pc2",service="EventLog",state="running"}'
+        values: '0x2'
+      - series: 'windows_service_state{job="windows",instance="pc2",service="WinDefend",state="running",defender="no"}'
+        values: '0x2'
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: ServiceStopped
+        exp_alerts:
+          - exp_labels: {job: windows, instance: pc2, severity: warning, service: EventLog, state: running}
+            exp_annotations:
+              summary: 'pc2 · EventLog не работает'
+
+  - name: No service data
+    interval: 30s
+    input_series:
+      - series: 'up{job="windows",instance="pc3"}'
+        values: '1x4'
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: MissingServiceMetrics
+        exp_alerts:
+          - exp_labels: {job: windows, instance: pc3, severity: warning}
+            exp_annotations:
+              summary: 'pc3 · неполные данные о службах'

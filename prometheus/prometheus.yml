@@ -1,0 +1,16 @@
+global:
+  scrape_interval: 30s
+  evaluation_interval: 30s
+
+rule_files:
+  - rules.yml
+
+scrape_configs:
+  - job_name: windows
+    file_sd_configs:
+      - files: [targets.yml]
+        refresh_interval: 30s
+    metric_relabel_configs:
+      - source_labels: [__name__, service, state, mode]
+        action: keep
+        regex: 'windows_cpu_time_seconds_total;;;idle|windows_(memory_(available|physical_total)_bytes|logical_disk_(free|size)_bytes|net_bytes_(received|sent)_total|system_boot_time_timestamp);;;|windows_service_state;(WinDefend|MpsSvc|EventLog|W32Time|TermService|Spooler);running;'
