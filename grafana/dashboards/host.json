@@ -27,7 +27,7 @@
     {
       "id": 1,
       "type": "stat",
-      "title": "Получаем метрики?",
+      "title": "Есть связь с ПК?",
       "datasource": {
         "type": "prometheus",
         "uid": "prom"
@@ -35,7 +35,7 @@
       "gridPos": {
         "x": 0,
         "y": 0,
-        "w": 8,
+        "w": 6,
         "h": 4
       },
       "targets": [
@@ -100,15 +100,15 @@
     {
       "id": 2,
       "type": "stat",
-      "title": "С последней загрузки",
+      "title": "Время работы",
       "datasource": {
         "type": "prometheus",
         "uid": "prom"
       },
       "gridPos": {
-        "x": 8,
+        "x": 6,
         "y": 0,
-        "w": 8,
+        "w": 6,
         "h": 4
       },
       "targets": [
@@ -127,7 +127,7 @@
       "fieldConfig": {
         "defaults": {
           "unit": "s",
-          "decimals": 0,
+          "decimals": 1,
           "color": {
             "mode": "thresholds"
           },
@@ -158,15 +158,15 @@
     {
       "id": 3,
       "type": "stat",
-      "title": "Свободное место",
+      "title": "Свободно на дисках",
       "datasource": {
         "type": "prometheus",
         "uid": "prom"
       },
       "gridPos": {
-        "x": 16,
+        "x": 12,
         "y": 0,
-        "w": 8,
+        "w": 6,
         "h": 4
       },
       "targets": [
@@ -194,7 +194,15 @@
             "steps": [
               {
                 "value": null,
-                "color": "blue"
+                "color": "red"
+              },
+              {
+                "value": 10,
+                "color": "orange"
+              },
+              {
+                "value": 20,
+                "color": "green"
               }
             ]
           },
@@ -216,9 +224,59 @@
       }
     },
     {
+      "id": 7,
+      "type": "stat",
+      "title": "Осталось места",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prom"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "windows_logical_disk_free_bytes{job=\"windows\",instance=\"$instance\"} and on (instance,volume) host:free_percent{instance=\"$instance\"}",
+          "legendFormat": "{{volume}}",
+          "instant": true,
+          "range": false,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prom"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 1,
+          "unit": "bytes",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "graphMode": "none",
+        "colorMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false,
+          "fields": ""
+        }
+      }
+    },
+    {
       "id": 4,
       "type": "timeseries",
-      "title": "Загрузка ресурсов",
+      "title": "Процессор и оперативная память",
       "datasource": {
         "type": "prometheus",
         "uid": "prom"
@@ -258,7 +316,13 @@
           "unit": "percent",
           "decimals": 1,
           "min": 0,
-          "max": 100
+          "max": 100,
+          "custom": {
+            "fillOpacity": 12,
+            "lineWidth": 2,
+            "drawStyle": "line",
+            "lineInterpolation": "linear"
+          }
         },
         "overrides": []
       },
@@ -267,7 +331,7 @@
     {
       "id": 5,
       "type": "timeseries",
-      "title": "Сеть · сумма по интерфейсам",
+      "title": "Скорость сети по всем адаптерам",
       "datasource": {
         "type": "prometheus",
         "uid": "prom"
@@ -305,7 +369,13 @@
       "fieldConfig": {
         "defaults": {
           "unit": "Bps",
-          "decimals": 0
+          "decimals": 0,
+          "custom": {
+            "fillOpacity": 12,
+            "lineWidth": 2,
+            "drawStyle": "line",
+            "lineInterpolation": "linear"
+          }
         },
         "overrides": []
       },
@@ -314,7 +384,7 @@
     {
       "id": 6,
       "type": "state-timeline",
-      "title": "Службы · работают?",
+      "title": "Состояние служб Windows",
       "datasource": {
         "type": "prometheus",
         "uid": "prom"

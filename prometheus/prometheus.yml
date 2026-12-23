@@ -10,6 +10,8 @@ scrape_configs:
     file_sd_configs:
       - files: [targets.yml]
         refresh_interval: 30s
+    # Оставляем только те ряды, которые используют панели и правила.
+    # У CPU нужен режим idle, у шести служб — состояние running.
     metric_relabel_configs:
       - source_labels: [__name__, service, state, mode]
         action: keep

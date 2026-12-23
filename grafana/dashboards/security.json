@@ -14,7 +14,7 @@
     {
       "id": 1,
       "type": "state-timeline",
-      "title": "Активные тревоги · история",
+      "title": "История тревог",
       "datasource": {
         "type": "prometheus",
         "uid": "prom"
@@ -23,7 +23,7 @@
         "x": 0,
         "y": 0,
         "w": 24,
-        "h": 8
+        "h": 6
       },
       "targets": [
         {
@@ -60,21 +60,30 @@
         "mergeValues": true,
         "showValue": "never",
         "rowHeight": 0.85
-      }
+      },
+      "transformations": [
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.*):9182(.*)$",
+            "renamePattern": "$1$2"
+          }
+        }
+      ]
     },
     {
       "id": 2,
       "type": "state-timeline",
-      "title": "Журнал событий · работает?",
+      "title": "Журнал событий",
       "datasource": {
         "type": "prometheus",
         "uid": "prom"
       },
       "gridPos": {
         "x": 0,
-        "y": 8,
+        "y": 6,
         "w": 12,
-        "h": 7
+        "h": 6
       },
       "targets": [
         {
@@ -115,21 +124,30 @@
         "mergeValues": true,
         "showValue": "never",
         "rowHeight": 0.85
-      }
+      },
+      "transformations": [
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.*):9182(.*)$",
+            "renamePattern": "$1$2"
+          }
+        }
+      ]
     },
     {
       "id": 3,
       "type": "state-timeline",
-      "title": "Брандмауэр · работает?",
+      "title": "Брандмауэр",
       "datasource": {
         "type": "prometheus",
         "uid": "prom"
       },
       "gridPos": {
         "x": 12,
-        "y": 8,
+        "y": 6,
         "w": 12,
-        "h": 7
+        "h": 6
       },
       "targets": [
         {
@@ -170,21 +188,30 @@
         "mergeValues": true,
         "showValue": "never",
         "rowHeight": 0.85
-      }
+      },
+      "transformations": [
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.*):9182(.*)$",
+            "renamePattern": "$1$2"
+          }
+        }
+      ]
     },
     {
       "id": 4,
       "type": "state-timeline",
-      "title": "Defender · работает?",
+      "title": "Defender",
       "datasource": {
         "type": "prometheus",
         "uid": "prom"
       },
       "gridPos": {
         "x": 0,
-        "y": 15,
+        "y": 12,
         "w": 12,
-        "h": 7
+        "h": 6
       },
       "targets": [
         {
@@ -225,21 +252,30 @@
         "mergeValues": true,
         "showValue": "never",
         "rowHeight": 0.85
-      }
+      },
+      "transformations": [
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.*):9182(.*)$",
+            "renamePattern": "$1$2"
+          }
+        }
+      ]
     },
     {
       "id": 5,
       "type": "state-timeline",
-      "title": "Синхронизация времени · работает?",
+      "title": "Синхронизация времени",
       "datasource": {
         "type": "prometheus",
         "uid": "prom"
       },
       "gridPos": {
         "x": 12,
-        "y": 15,
+        "y": 12,
         "w": 12,
-        "h": 7
+        "h": 6
       },
       "targets": [
         {
@@ -280,21 +316,30 @@
         "mergeValues": true,
         "showValue": "never",
         "rowHeight": 0.85
-      }
+      },
+      "transformations": [
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.*):9182(.*)$",
+            "renamePattern": "$1$2"
+          }
+        }
+      ]
     },
     {
       "id": 6,
       "type": "state-timeline",
-      "title": "Удалённый рабочий стол · работает?",
+      "title": "Удалённый рабочий стол",
       "datasource": {
         "type": "prometheus",
         "uid": "prom"
       },
       "gridPos": {
         "x": 0,
-        "y": 22,
+        "y": 18,
         "w": 12,
-        "h": 7
+        "h": 6
       },
       "targets": [
         {
@@ -335,21 +380,30 @@
         "mergeValues": true,
         "showValue": "never",
         "rowHeight": 0.85
-      }
+      },
+      "transformations": [
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.*):9182(.*)$",
+            "renamePattern": "$1$2"
+          }
+        }
+      ]
     },
     {
       "id": 7,
       "type": "state-timeline",
-      "title": "Печать · работает?",
+      "title": "Печать",
       "datasource": {
         "type": "prometheus",
         "uid": "prom"
       },
       "gridPos": {
         "x": 12,
-        "y": 22,
+        "y": 18,
         "w": 12,
-        "h": 7
+        "h": 6
       },
       "targets": [
         {
@@ -390,7 +444,16 @@
         "mergeValues": true,
         "showValue": "never",
         "rowHeight": 0.85
-      }
+      },
+      "transformations": [
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.*):9182(.*)$",
+            "renamePattern": "$1$2"
+          }
+        }
+      ]
     }
   ]
 }

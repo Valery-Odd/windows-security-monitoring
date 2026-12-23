@@ -254,7 +254,7 @@
     {
       "id": 5,
       "type": "state-timeline",
-      "title": "Получаем метрики?",
+      "title": "Когда компьютеры отвечали на запросы Prometheus",
       "datasource": {
         "type": "prometheus",
         "uid": "prom"
@@ -304,12 +304,21 @@
         "mergeValues": true,
         "showValue": "never",
         "rowHeight": 0.85
-      }
+      },
+      "transformations": [
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.*):9182(.*)$",
+            "renamePattern": "$1$2"
+          }
+        }
+      ]
     },
     {
-      "id": 6,
-      "type": "stat",
-      "title": "CPU · топ 5 сейчас",
+      "id": 8,
+      "type": "bargauge",
+      "title": "Меньше всего свободного места",
       "datasource": {
         "type": "prometheus",
         "uid": "prom"
@@ -317,8 +326,91 @@
       "gridPos": {
         "x": 0,
         "y": 12,
-        "w": 12,
-        "h": 7
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "bottomk(5,host:free_percent)",
+          "legendFormat": "{{volume}} · {{instance}}",
+          "instant": true,
+          "range": false,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prom"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 1,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "red"
+              },
+              {
+                "value": 10,
+                "color": "orange"
+              },
+              {
+                "value": 20,
+                "color": "green"
+              }
+            ]
+          },
+          "min": 0,
+          "max": 100
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "showUnfilled": true,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false,
+          "fields": ""
+        },
+        "namePlacement": "top",
+        "text": {
+          "titleSize": 13,
+          "valueSize": 17
+        }
+      },
+      "transformations": [
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.*):9182(.*)$",
+            "renamePattern": "$1$2"
+          }
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "bargauge",
+      "title": "Загрузка процессора · топ-5",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prom"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 12,
+        "w": 8,
+        "h": 8
       },
       "targets": [
         {
@@ -345,7 +437,15 @@
             "steps": [
               {
                 "value": null,
-                "color": "blue"
+                "color": "green"
+              },
+              {
+                "value": 90,
+                "color": "orange"
+              },
+              {
+                "value": 95,
+                "color": "red"
               }
             ]
           },
@@ -355,30 +455,45 @@
         "overrides": []
       },
       "options": {
-        "graphMode": "none",
-        "colorMode": "value",
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "showUnfilled": true,
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
           ],
           "values": false,
           "fields": ""
+        },
+        "namePlacement": "top",
+        "text": {
+          "titleSize": 13,
+          "valueSize": 17
         }
-      }
+      },
+      "transformations": [
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.*):9182(.*)$",
+            "renamePattern": "$1$2"
+          }
+        }
+      ]
     },
     {
       "id": 7,
-      "type": "stat",
-      "title": "Память · топ 5 сейчас",
+      "type": "bargauge",
+      "title": "Занято памяти · топ-5",
       "datasource": {
         "type": "prometheus",
         "uid": "prom"
       },
       "gridPos": {
-        "x": 12,
+        "x": 16,
         "y": 12,
-        "w": 12,
-        "h": 7
+        "w": 8,
+        "h": 8
       },
       "targets": [
         {
@@ -405,7 +520,15 @@
             "steps": [
               {
                 "value": null,
-                "color": "blue"
+                "color": "green"
+              },
+              {
+                "value": 80,
+                "color": "orange"
+              },
+              {
+                "value": 90,
+                "color": "red"
               }
             ]
           },
@@ -415,76 +538,31 @@
         "overrides": []
       },
       "options": {
-        "graphMode": "none",
-        "colorMode": "value",
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "showUnfilled": true,
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
           ],
           "values": false,
           "fields": ""
+        },
+        "namePlacement": "top",
+        "text": {
+          "titleSize": 13,
+          "valueSize": 17
         }
-      }
-    },
-    {
-      "id": 8,
-      "type": "stat",
-      "title": "Меньше всего свободного места",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prom"
       },
-      "gridPos": {
-        "x": 0,
-        "y": 19,
-        "w": 24,
-        "h": 6
-      },
-      "targets": [
+      "transformations": [
         {
-          "refId": "A",
-          "expr": "bottomk(5,host:free_percent)",
-          "legendFormat": "{{instance}} · {{volume}}",
-          "instant": true,
-          "range": false,
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prom"
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.*):9182(.*)$",
+            "renamePattern": "$1$2"
           }
         }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "percent",
-          "decimals": 1,
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "value": null,
-                "color": "blue"
-              }
-            ]
-          },
-          "min": 0,
-          "max": 100
-        },
-        "overrides": []
-      },
-      "options": {
-        "graphMode": "none",
-        "colorMode": "value",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "values": false,
-          "fields": ""
-        }
-      }
+      ]
     }
   ]
 }

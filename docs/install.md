@@ -1,113 +1,116 @@
-# От чистой Ubuntu до первого графика
+# Установка и обслуживание
 
-Пример для одной тестовой машины с Windows 11 x64 и отдельного сервера Ubuntu 24.04 LTS. Замени адреса на свои во всех командах.
+[Первый запуск на Windows и Ubuntu](../README.md#как-запустить)
 
-| Пример | Что подставить |
-|---|---|
-| `192.0.2.10` | IPv4 сервера Ubuntu, с которого Windows видит запросы Prometheus |
-| `192.0.2.20` | IPv4 компьютера с Windows. Посмотри через `ipconfig` |
-| `operator` | Твой пользователь на Ubuntu с доступом по SSH и sudo |
+## Если Docker уже есть
 
-## 1. Ubuntu · установка Docker
-
-На чистом сервере выполни команды ниже. Если Docker с Compose уже установлен, переходи к шагу 2. Для машины с другой установкой Docker сначала сверься с [инструкцией Docker](https://docs.docker.com/engine/install/ubuntu/).
+На Ubuntu проверь, что доступны Docker и Compose. Скрипту нужен вариант команды с пробелом — `docker compose`.
 
 ```bash
-sudo apt update
-sudo apt install -y ca-certificates curl git openssl
-sudo install -m 0755 -d /etc/apt/keyrings
-sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
-sudo chmod a+r /etc/apt/keyrings/docker.asc
-
-echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu noble stable" |
-  sudo tee /etc/apt/sources.list.d/docker.list
-
-sudo apt update
-sudo apt install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
-sudo systemctl enable --now docker
+sudo docker info > /dev/null
 sudo docker compose version
+sudo apt update
+sudo apt install -y git openssl curl
 ```
 
-## 2. Ubuntu · адреса и пароль
+Если обе проверки прошли, пропусти установку Docker в README. Для Docker CE из репозитория Docker нужен пакет `docker-compose-plugin`, для `docker.io` из Ubuntu — `docker-compose-v2`. Не смешивай эти два способа установки.
 
-```bash
-git clone https://github.com/Valery-Odd/windows-security-monitoring.git
-cd windows-security-monitoring
-cp -n prometheus/targets.example.yml prometheus/targets.yml
-nano prometheus/targets.yml
-```
+При первом запуске сервер скачает образы `prom/prometheus:v3.17.0` и `grafana/grafana:13.4.1`. Если уже работаешь за этим сервером в браузере, можешь открыть Grafana и Prometheus на localhost без SSH-туннеля.
 
-Замени `192.0.2.20` на адрес Windows. Оставь порт 9182. Сохрани через Ctrl+O, Enter и Ctrl+X. Если используется другой антивирус, поставь `defender: "no"`. Это отключит проверку WinDefend в правилах, настройки самого антивируса не изменятся.
+## Если Windows без интернета
 
-Создай пароль один раз. Сохрани значение после знака равенства в менеджере паролей.
-
-```bash
-(umask 077 && test ! -e .env && echo "GRAFANA_PASSWORD=$(openssl rand -hex 24)" > .env)
-cat .env
-```
-
-## 3. Windows · установка экспортера
-
-На тестовом ПК создай папку `C:\Monitoring`. Положи в неё два файла.
+С другого компьютера перенеси в `C:\Monitoring` два файла.
 
 - [install.ps1](../windows/install.ps1) из этого проекта. На GitHub нажми **Download raw file**.
-- `windows_exporter-0.32.2-amd64.msi` из раздела **Assets** [официального релиза](https://github.com/prometheus-community/windows_exporter/releases/tag/v0.32.2). Сверь SHA256 с опубликованной суммой командой `Get-FileHash C:\Monitoring\*.msi`.
+- [windows_exporter-0.32.2-amd64.msi](https://github.com/prometheus-community/windows_exporter/releases/download/v0.32.2/windows_exporter-0.32.2-amd64.msi) из [официального релиза](https://github.com/prometheus-community/windows_exporter/releases/tag/v0.32.2).
 
-Открой PowerShell **от имени администратора**. Здесь нужен адрес Ubuntu.
+В PowerShell от имени администратора укажи адрес Ubuntu.
 
 ```powershell
 cd C:\Monitoring
 .\install.ps1 -Server 192.0.2.10
-Get-Service windows_exporter
 ```
 
-Ожидаем `Running`. Скрипт ставит службу и запрашивает у MSI правило брандмауэра только для указанного IP. Проверь область действия правила в `wf.msc`. Если политика блокирует скрипт, используй согласованный с администратором способ установки. Для уже установленной службы скрипт завершится без переустановки.
+Скрипт проверит контрольную сумму локального файла. При несовпадении установка остановится. Если политика организации не позволяет запускать скрипты, используй согласованный способ развёртывания MSI.
 
-## 4. Ubuntu · проверка и запуск
+## Как добавить ещё один ПК
 
-Вернись в папку проекта на Ubuntu. В первой команде укажи адрес Windows.
-
-```bash
-curl -fsS --max-time 10 http://192.0.2.20:9182/metrics | grep '^windows_system_boot_time_timestamp '
-sudo docker compose config -q
-sudo docker compose run --rm --no-deps --entrypoint promtool prometheus check config /etc/prometheus/prometheus.yml
-sudo docker compose run --rm --no-deps --entrypoint promtool prometheus test rules /etc/prometheus/test.yml
-sudo docker compose up -d
-sudo docker compose ps
-```
-
-Если метрики нет, проверь IP, службу и правило брандмауэра. При ошибке тестов сначала исправь конфигурацию. Тесты подставляют вымышленные значения. На ПК ничего останавливать не нужно.
-
-## 5. Компьютер дежурного · вход
-
-В PowerShell или терминале открой туннель и оставь окно открытым.
-
-```bash
-ssh -N -L 3000:127.0.0.1:3000 -L 9090:127.0.0.1:9090 operator@192.0.2.10
-```
-
-1. Через минуту открой [Targets](http://127.0.0.1:9090/targets). У нужного ПК должно быть **UP**.
-2. Войди в [Grafana](http://127.0.0.1:3000) под `admin` с паролем из шага 2. Открой **Dashboards → Windows → 01 · Офис в целом**. В списке один ПК, отвечает один. Для CPU и сети нужны хотя бы два опроса.
-3. Проверь [Alerts](http://127.0.0.1:9090/alerts). **Pending** означает, что порог уже пройден, но выдержка времени ещё не истекла.
-
-## Как добавить второй ПК
-
-Повтори шаг 3 на новом ПК. На Ubuntu добавь адрес в `prometheus/targets.yml`. Пример с разными антивирусами выглядит так.
+1. Установи Windows Exporter на новом компьютере с тем же адресом Ubuntu в `-Server`.
+2. В папке проекта на Ubuntu открой `prometheus/targets.yml` в текстовом редакторе. Например, `nano prometheus/targets.yml`.
+3. Добавь адрес нового ПК в список. Оставь по два пробела на уровень отступа. В nano сохрани файл через Ctrl+O, Enter и выйди через Ctrl+X.
 
 ```yaml
-- targets: ["192.0.2.20:9182"]
+- targets:
+    - "192.0.2.20:9182"
+    - "192.0.2.21:9182"
   labels:
     defender: "yes"
-- targets: ["192.0.2.21:9182"]
+```
+
+Prometheus подхватит изменение сам. Через минуту проверь оба адреса в [Targets](http://127.0.0.1:9090/targets). Для каждого ПК нужен только один адрес. Если он меняется после перезагрузки, закрепи адрес на DHCP-сервере или обнови список.
+
+### Если установлен другой антивирус
+
+Для таких ПК создай отдельную группу в том же файле. Перемести в неё нужные адреса.
+
+```yaml
+- targets:
+    - "192.0.2.20:9182"
+  labels:
+    defender: "yes"
+
+- targets:
+    - "192.0.2.21:9182"
   labels:
     defender: "no"
 ```
 
-Prometheus перечитает список автоматически. Каждый адрес указывай один раз. Если менял сами правила, повтори проверки шага 4 и выполни `sudo docker compose restart prometheus`.
+Значение `"no"` отключает тревогу по WinDefend для этой группы. Статус службы останется виден на графике, если она установлена. Скрипты не меняют настройки антивируса.
 
-## Если что-то пошло не так
+## Если нет данных
 
-- Нет панелей — посмотри `sudo docker compose logs --tail=60 grafana`.
-- Нет целей — проверь имя и отступы в `prometheus/targets.yml`, затем `sudo docker compose logs --tail=60 prometheus`.
-- Пароль из .env не подходит — Grafana применяет его при создании базы. Изменение файла не сбрасывает действующий пароль.
-- Для остановки выполни `sudo docker compose down`. Именованные тома сохранятся. Для повторного запуска используй `sudo docker compose up -d`.
+Сначала посмотри на [Targets](http://127.0.0.1:9090/targets). Дальнейшие действия зависят от того, что там видно.
+
+| Что видишь | Что проверить |
+|---|---|
+| Страница не открывается | Запущен ли SSH-туннель и работают ли контейнеры. На Ubuntu выполни `sudo docker compose ps` |
+| Список пуст | Проверь имя `prometheus/targets.yml`, адреса и отступы. Посмотри `sudo docker compose logs --tail=50 prometheus` |
+| У ПК стоит DOWN | Прочитай Last Error. Проверь службу на Windows и доступ с Ubuntu по командам ниже |
+| У ПК стоит UP, но нет части графиков | Выбери нужный адрес и период в Grafana. Для CPU и сети подожди пять минут. При старой установке экспортера сверь включённые коллекторы |
+| Нет папки Windows в Grafana | Выполни `sudo docker compose logs --tail=50 grafana` и проверь, что запускаешь проект из его папки |
+| Пароль из .env не подходит | Это пароль для создания базы Grafana. После смены пароля в интерфейсе используй новый пароль |
+
+**На Windows** проверь, что служба запущена и слушает порт.
+
+```powershell
+Get-Service windows_exporter
+Get-NetTCPConnection -LocalPort 9182 -State Listen
+```
+
+При повторном запуске установщик пропускает существующую службу. В этом случае проверь в её свойствах список коллекторов `cpu,memory,logical_disk,net,system,service`. В `wf.msc` проверь, что входящее правило TCP 9182 разрешает запросы с IP сервера Ubuntu.
+
+**На Ubuntu** подставь адрес Windows. Должна появиться строка с временем загрузки и числом.
+
+```bash
+curl -fsS --max-time 10 http://192.0.2.20:9182/metrics | grep '^windows_system_boot_time_timestamp '
+```
+
+## Команды на Ubuntu
+
+Выполняй из папки `windows-security-monitoring`.
+
+| Задача | Команда |
+|---|---|
+| Снова запустить с сохранёнными настройками | `bash start.sh` |
+| Проверить контейнеры | `sudo docker compose ps` |
+| Посмотреть последние сообщения | `sudo docker compose logs --tail=50` |
+| Остановить без удаления истории | `sudo docker compose stop` |
+| Запустить тесты правил без изменений на ПК | `sudo docker compose run --rm --no-deps --entrypoint promtool prometheus test rules /etc/prometheus/test.yml` |
+
+Если менял [правила тревог](../prometheus/rules.yml) или [настройки сбора](../prometheus/prometheus.yml), сначала проверь их.
+
+```bash
+sudo docker compose run --rm --no-deps --entrypoint promtool prometheus check config /etc/prometheus/prometheus.yml
+```
+
+После успешной проверки выполни `sudo docker compose restart prometheus`. Для изменения списка ПК перезапуск не нужен.

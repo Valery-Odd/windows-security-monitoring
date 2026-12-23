@@ -1,30 +1,48 @@
-#Requires -RunAsAdministrator
+﻿#Requires -RunAsAdministrator
 param(
     [Parameter(Mandatory)]
-    [ipaddress]$Server,
+    [string]$Server,
     [string]$Msi = "$PSScriptRoot\windows_exporter-0.32.2-amd64.msi"
 )
 
 $ErrorActionPreference = 'Stop'
-if ($Server.AddressFamily -ne 'InterNetwork' -or $Server.Equals([ipaddress]::Any)) {
-    throw 'Specify the IPv4 address of the Prometheus server.'
+$ip = $null
+if (-not [ipaddress]::TryParse($Server, [ref]$ip) -or
+    $ip.AddressFamily -ne 'InterNetwork' -or $ip.ToString() -ne $Server -or
+    $ip.GetAddressBytes()[0] -in 0,127 -or $ip.GetAddressBytes()[0] -ge 224) {
+    throw 'Укажи полный IPv4 сервера Ubuntu без порта.'
 }
-if (Get-Service windows_exporter -ErrorAction SilentlyContinue) {
-    throw 'windows_exporter is already installed. Check its configuration first.'
+
+$service = Get-Service windows_exporter -ErrorAction SilentlyContinue
+if ($service) {
+    Write-Warning 'Windows Exporter уже установлен. Служба и правило брандмауэра не изменены.'
+    $service
+    return
+}
+
+# Если MSI уже лежит рядом со скриптом, интернет не нужен.
+$release = 'https://github.com/prometheus-community/windows_exporter/releases/download/v0.32.2'
+$sha256 = '03978be4ba62fcc3577e8c30e7dedc6f97fdae0dc2d65cd09aba5b1db8b26719'
+if (-not (Test-Path -LiteralPath $Msi -PathType Leaf)) {
+    Write-Host 'Скачиваю Windows Exporter 0.32.2...'
+    Invoke-WebRequest -UseBasicParsing -Uri "$release/windows_exporter-0.32.2-amd64.msi" -OutFile $Msi
+}
+if ((Get-FileHash -LiteralPath $Msi -Algorithm SHA256).Hash -ne $sha256) {
+    throw "Не совпала контрольная сумма. Проверь файл $Msi и скачай его заново."
 }
 
 $path = (Resolve-Path -LiteralPath $Msi).Path
-$collectors = 'cpu,memory,logical_disk,net,system,service'
 $options = @(
     '/i', ('"{0}"' -f $path), '/qn', '/norestart',
-    "ENABLED_COLLECTORS=$collectors", 'LISTEN_PORT=9182',
-    'ADDLOCAL=FirewallException', "REMOTE_ADDR=$Server"
+    'ENABLED_COLLECTORS=cpu,memory,logical_disk,net,system,service',
+    'LISTEN_PORT=9182', 'ADDLOCAL=FirewallException', "REMOTE_ADDR=$Server"
 )
 $result = Start-Process msiexec.exe -ArgumentList $options -Wait -PassThru
 if ($result.ExitCode -eq 3010) {
-    Write-Warning 'Restart required. Schedule it with the administrator.'
-} elseif ($result.ExitCode -ne 0) {
-    throw "MSI error $($result.ExitCode)"
-} else {
-    Get-Service windows_exporter
+    Write-Warning 'Для завершения установки потребуется перезагрузка Windows.'
+    return
 }
+if ($result.ExitCode -ne 0) {
+    throw "Ошибка установки MSI. Код $($result.ExitCode)"
+}
+Get-Service windows_exporter
