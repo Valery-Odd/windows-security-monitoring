@@ -1,4 +1,18 @@
-﻿#Requires -RunAsAdministrator
+﻿<#
+.SYNOPSIS
+Устанавливает Windows Exporter на одном ПК. Нужны права администратора.
+.PARAMETER Server
+IPv4 сервера Ubuntu, с которого Prometheus опрашивает этот ПК.
+.PARAMETER Msi
+Путь к MSI версии 0.32.2 для x64. По умолчанию скрипт ищет его рядом с собой.
+Если файла нет, скрипт скачает его с GitHub.
+.EXAMPLE
+.\install.ps1 -Server 192.0.2.10
+.EXAMPLE
+.\install.ps1 -Server 192.0.2.10 -Msi 'D:\Install\windows_exporter-0.32.2-amd64.msi'
+#>
+
+#Requires -RunAsAdministrator
 param(
     [Parameter(Mandatory)]
     [string]$Server,
