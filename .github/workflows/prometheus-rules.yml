@@ -1,0 +1,38 @@
+name: Проверка правил Prometheus
+on:
+  pull_request:
+    paths:
+      - 'prometheus/**'
+      - 'compose.yaml'
+      - '.github/workflows/prometheus-rules.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'prometheus/**'
+      - 'compose.yaml'
+      - '.github/workflows/prometheus-rules.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  promtool:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Скачать код
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Проверить правила и тесты
+        run: |
+          # Версия Prometheus такая же, как в compose.yaml.
+          image=$(awk '/image: prom\/prometheus:/ {print $2; exit}' compose.yaml)
+          test -n "$image"
+          docker run --rm --network none \
+            --mount "type=bind,src=$PWD/prometheus,dst=/etc/prometheus,readonly" \
+            --entrypoint /bin/promtool "$image" check rules /etc/prometheus/rules.yml
+          docker run --rm --network none \
+            --mount "type=bind,src=$PWD/prometheus,dst=/etc/prometheus,readonly" \
+            --entrypoint /bin/promtool "$image" test rules /etc/prometheus/test.yml
