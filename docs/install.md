@@ -95,6 +95,16 @@ Get-NetTCPConnection -LocalPort 9182 -State Listen
 curl -fsS --max-time 10 http://192.0.2.20:9182/metrics | grep '^windows_system_boot_time_timestamp '
 ```
 
+## Если SSH пишет Address already in use
+
+Так бывает, если на твоём компьютере уже запущена другая Grafana. Закрой предыдущий туннель через Ctrl+C и открой новый. Замени логин и адрес Ubuntu на свои.
+
+```bash
+ssh -N -o ExitOnForwardFailure=yes -L 13000:127.0.0.1:3000 -L 19090:127.0.0.1:9090 operator@192.0.2.10
+```
+
+Теперь открой [Grafana](http://127.0.0.1:13000) и [список ПК в Prometheus](http://127.0.0.1:19090/targets). Поменялись только порты на твоём компьютере. На Ubuntu всё остаётся как было.
+
 ## Команды на Ubuntu
 
 Выполняй из папки `windows-security-monitoring`.
