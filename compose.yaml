@@ -26,6 +26,7 @@ services:
       - ./grafana/dashboards:/etc/grafana/boards:ro
       - settings:/var/lib/grafana
 
+# Обычный docker compose down сохраняет оба тома. Флаг -v удаляет их.
 volumes:
-  metrics:
-  settings:
+  metrics:   # История измерений Prometheus
+  settings:  # База Grafana с учётными записями и настройками
