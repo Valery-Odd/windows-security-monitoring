@@ -51,3 +51,24 @@ tests:
           - exp_labels: {job: windows, instance: pc3, severity: warning}
             exp_annotations:
               summary: 'pc3 · неполные данные о службах'
+
+  - name: Low disk space and recovery at 10 percent
+    interval: 30s
+    input_series:
+      - series: 'windows_logical_disk_size_bytes{job="windows",instance="pc4",volume="C:"}'
+        values: '100x11'
+      - series: 'windows_logical_disk_free_bytes{job="windows",instance="pc4",volume="C:"}'
+        values: '9x10 10'
+    alert_rule_test:
+      - eval_time: 4m30s
+        alertname: LowDiskSpace
+        exp_alerts: []
+      - eval_time: 5m
+        alertname: LowDiskSpace
+        exp_alerts:
+          - exp_labels: {job: windows, instance: pc4, volume: 'C:', severity: warning}
+            exp_annotations:
+              summary: 'pc4 · на C: свободно меньше 10%'
+      - eval_time: 5m30s
+        alertname: LowDiskSpace
+        exp_alerts: []
